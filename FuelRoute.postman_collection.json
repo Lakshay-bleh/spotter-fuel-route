@@ -1,0 +1,18 @@
+{
+  "info": { "name": "Fuel Route API (Lakshay Jain)", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "http://127.0.0.1:8000/api/health" } },
+    { "name": "Route: Chicago -> Dallas (full tank, en-route refuel cost)",
+      "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}],
+        "url": "http://127.0.0.1:8000/api/route",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Dallas, TX\"\n}" } } },
+    { "name": "Route: Chicago -> Dallas (price ALL fuel for the trip)",
+      "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}],
+        "url": "http://127.0.0.1:8000/api/route",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Dallas, TX\",\n  \"start_full\": false\n}" } } },
+    { "name": "Route: by coordinates",
+      "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}],
+        "url": "http://127.0.0.1:8000/api/route",
+        "body": { "mode": "raw", "raw": "{\n  \"start\": \"33.75,-84.39\",\n  \"finish\": \"40.71,-74.01\"\n}" } } }
+  ]
+}

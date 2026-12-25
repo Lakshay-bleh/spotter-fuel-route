@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Lakshay Jain. Evaluation use only. See LICENSE. -->
+<html lang="en"><head><meta charset="utf-8"><title>Fuel Route</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>body{font-family:system-ui,Arial;margin:0}#bar{padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#111;color:#fff}
+#bar input{padding:6px 8px;border-radius:6px;border:1px solid #444}#map{height:calc(100vh - 150px)}
+#out{padding:8px 12px;font-size:14px;max-height:94px;overflow:auto}button{padding:6px 12px;border-radius:6px;border:0;background:#4f46e5;color:#fff;cursor:pointer}</style>
+</head><body>
+<div id="bar">
+  <input id="start" placeholder="Start (e.g. Chicago, IL)" value="Chicago, IL">
+  <input id="finish" placeholder="Finish (e.g. Dallas, TX)" value="Dallas, TX">
+  <button onclick="go()">Plan route</button>
+  <span id="status"></span>
+</div>
+<div id="map"></div><div id="out"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([39.5,-98.35],4);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+let layers=[];
+function clear(){layers.forEach(l=>map.removeLayer(l));layers=[]}
+async function go(){
+  document.getElementById('status').textContent='Routing…';
+  const r=await fetch('/api/route',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({start:start.value,finish:finish.value})});
+  const d=await r.json();
+  if(d.error){document.getElementById('status').textContent=d.error;return}
+  clear();
+  const line=d.route.geometry.map(c=>[c[1],c[0]]);
+  const pl=L.polyline(line,{color:'#4f46e5',weight:5}).addTo(map);layers.push(pl);
+  layers.push(L.marker([d.start.lat,d.start.lng]).addTo(map).bindPopup('Start'));
+  layers.push(L.marker([d.finish.lat,d.finish.lng]).addTo(map).bindPopup('Finish'));
+  d.fuel.stops.forEach(s=>{const m=L.circleMarker([s.lat,s.lng],{radius:7,color:'#16a34a',fillOpacity:.9}).addTo(map)
+    .bindPopup(`<b>${s.name}</b><br>${s.city}, ${s.state}<br>$${s.price_per_gallon_usd}/gal<br>${s.gallons_purchased} gal = $${s.cost_usd}`);layers.push(m)});
+  map.fitBounds(pl.getBounds().pad(0.1));
+  document.getElementById('status').textContent='';
+  document.getElementById('out').innerHTML=
+    `<b>${d.route.distance_miles} mi</b>, ${d.route.duration_hours} h · ${d.fuel.stops.length} stops · `+
+    `<b>$${d.fuel.total_fuel_cost_usd}</b> fuel (${d.fuel.total_gallons} gal, ${d.fuel.assumption}) · ${d.fuel.note}`;
+}
+go();
+</script></body></html>
